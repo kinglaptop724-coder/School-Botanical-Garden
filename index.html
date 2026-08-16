@@ -514,7 +514,7 @@
             const nameInput = document.getElementById(`name-${tempId}`).value || 'พื้นที่สำรวจ';
             const layer = markerRefs[tempId]; if(!layer) return;
 
-            Swal.fire({ title: 'กำลังบันทึกพื้นที่...', allowOutsideClick: false, showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+            Swal.fire({ title: 'กำลังบันทึกพื้นที่...', allowOutsideClick: false, showConfirmButton: false, backdrop: false, didOpen: () => { Swal.showLoading(); }});
 
             if (SCRIPT_URL) {
                 try {
@@ -555,7 +555,7 @@
                         
                         updateSidebarList(); // อัปเดตรายการเมนูด้านซ้าย
 
-                        Swal.fire({ icon: 'success', title: 'บันทึกพื้นที่สำเร็จ!', showConfirmButton: false, timer: 1500 });
+                        Swal.fire({ icon: 'success', title: 'บันทึกพื้นที่สำเร็จ!', showConfirmButton: false, timer: 1500, backdrop: false });
                     } else {
                         Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: result.message, confirmButtonColor: '#10b981' });
                     }
@@ -576,7 +576,7 @@
             
             if(!confirmDelete.isConfirmed) return;
             
-            Swal.fire({ title: 'กำลังลบ...', allowOutsideClick: false, showConfirmButton: false, didOpen: () => { Swal.showLoading(); }});
+            Swal.fire({ title: 'กำลังลบ...', allowOutsideClick: false, showConfirmButton: false, backdrop: false, didOpen: () => { Swal.showLoading(); }});
             
             try { 
                 const queryParams = new URLSearchParams({ action: 'delete', table: 'Zones', id: dbId }).toString();
@@ -591,7 +591,7 @@
                     zonesData = zonesData.filter(z => z.dbId !== dbId);
                     updateSidebarList();
                     
-                    Swal.fire({ icon: 'success', title: 'ลบพื้นที่สำเร็จ', showConfirmButton: false, timer: 1500 });
+                    Swal.fire({ icon: 'success', title: 'ลบพื้นที่สำเร็จ', showConfirmButton: false, timer: 1500, backdrop: false });
                 }
             } catch (error) { 
                 Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: error.message, confirmButtonColor: '#10b981' });
@@ -624,6 +624,7 @@
                 html: 'กรุณารอสักครู่ระบบกำลังส่งข้อมูล',
                 allowOutsideClick: false,
                 showConfirmButton: false,
+                backdrop: false,
                 didOpen: () => {
                     Swal.showLoading();
                 }
@@ -665,7 +666,8 @@
                             title: 'บันทึกสำเร็จ!',
                             text: `เพิ่มพรรณไม้ "${newPlant.name}" แล้ว`,
                             showConfirmButton: false,
-                            timer: 1500
+                            timer: 1500,
+                            backdrop: false
                         });
                     } else {
                         Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "บันทึกข้อมูลไม่สำเร็จ: " + result.message, confirmButtonColor: '#10b981' });
@@ -680,7 +682,7 @@
                 const marker = L.marker([latLng.lat, latLng.lng]); marker.dbId = newPlant.dbId;
                 marker.bindPopup(generateSavedPopup(newPlant), { minWidth: 260, whitespace: 'nowrap' }); plantMarkersGroup.addLayer(marker);
                 updateSidebarList();
-                Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', showConfirmButton: false, timer: 1500 });
+                Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', showConfirmButton: false, timer: 1500, backdrop: false });
             }
         };
 
@@ -848,6 +850,7 @@
                     title: 'กำลังลบข้อมูล...',
                     allowOutsideClick: false,
                     showConfirmButton: false,
+                    backdrop: false,
                     didOpen: () => {
                         Swal.showLoading();
                     }
@@ -870,7 +873,7 @@
                         updateSidebarList();
                         
                         // แจ้งเตือนเมื่อลบสำเร็จ
-                        Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', showConfirmButton: false, timer: 1500 });
+                        Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', showConfirmButton: false, timer: 1500, backdrop: false });
                     } else {
                         Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการลบข้อมูล", confirmButtonColor: '#10b981' });
                     }
