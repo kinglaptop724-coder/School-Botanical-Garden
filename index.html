@@ -294,7 +294,7 @@
             } catch (error) {
                 console.error("Error loading data:", error);
                 document.getElementById('plant-count').innerText = "โหลดข้อมูลล้มเหลว";
-                Swal.fire({ icon: 'error', title: 'เชื่อมต่อฐานข้อมูลล้มเหลว', text: error.message, confirmButtonColor: '#10b981' });
+                Swal.fire({ icon: 'error', title: 'เชื่อมต่อฐานข้อมูลล้มเหลว', text: error.message, confirmButtonColor: '#10b981', backdrop: false });
             }
         }
         
@@ -306,7 +306,7 @@
 
         btnLocateMe.addEventListener('click', () => {
             if (!navigator.geolocation) {
-                Swal.fire({ icon: 'error', title: 'ไม่รองรับ GPS', text: 'เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง', confirmButtonColor: '#10b981' });
+                Swal.fire({ icon: 'error', title: 'ไม่รองรับ GPS', text: 'เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง', confirmButtonColor: '#10b981', backdrop: false });
                 return;
             }
 
@@ -330,7 +330,8 @@
                         icon: 'error',
                         title: 'ไม่สามารถเข้าถึงตำแหน่งได้',
                         text: 'ระบบถูกปฏิเสธสิทธิ์ หรือคุณกำลังฝังเว็บนี้บนแพลตฟอร์มที่ไม่อนุญาตให้ใช้ GPS',
-                        confirmButtonColor: '#10b981'
+                        confirmButtonColor: '#10b981',
+                        backdrop: false
                     });
                 },
                 { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 }
@@ -557,10 +558,10 @@
 
                         Swal.fire({ icon: 'success', title: 'บันทึกพื้นที่สำเร็จ!', showConfirmButton: false, timer: 1500, backdrop: false });
                     } else {
-                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: result.message, confirmButtonColor: '#10b981' });
+                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: result.message, confirmButtonColor: '#10b981', backdrop: false });
                     }
                 } catch (error) {
-                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: error.message, confirmButtonColor: '#10b981' });
+                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: error.message, confirmButtonColor: '#10b981', backdrop: false });
                 }
             }
         };
@@ -571,7 +572,8 @@
             const confirmDelete = await Swal.fire({
                 title: 'ลบพื้นที่นี้?', text: "ข้อมูลพื้นที่จะถูกลบถาวร", icon: 'warning',
                 showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#9ca3af',
-                confirmButtonText: 'ลบเลย', cancelButtonText: 'ยกเลิก'
+                confirmButtonText: 'ลบเลย', cancelButtonText: 'ยกเลิก',
+                backdrop: false
             });
             
             if(!confirmDelete.isConfirmed) return;
@@ -594,7 +596,7 @@
                     Swal.fire({ icon: 'success', title: 'ลบพื้นที่สำเร็จ', showConfirmButton: false, timer: 1500, backdrop: false });
                 }
             } catch (error) { 
-                Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: error.message, confirmButtonColor: '#10b981' });
+                Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: error.message, confirmButtonColor: '#10b981', backdrop: false });
             }
         };
 
@@ -608,7 +610,7 @@
         window.saveMarker = async function(tempId, event) {
             const nameInput = document.getElementById(`name-${tempId}`).value;
             if(!nameInput.trim()) { 
-                Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบ', text: 'กรุณาระบุชื่อพรรณไม้ก่อนบันทึก', confirmButtonColor: '#10b981' });
+                Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบ', text: 'กรุณาระบุชื่อพรรณไม้ก่อนบันทึก', confirmButtonColor: '#10b981', backdrop: false });
                 return; 
             }
             
@@ -670,11 +672,11 @@
                             backdrop: false
                         });
                     } else {
-                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "บันทึกข้อมูลไม่สำเร็จ: " + result.message, confirmButtonColor: '#10b981' });
+                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "บันทึกข้อมูลไม่สำเร็จ: " + result.message, confirmButtonColor: '#10b981', backdrop: false });
                     }
                 } catch (error) {
                     console.error("Fetch Error:", error);
-                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "ข้อผิดพลาดในการเชื่อมต่อ: " + error.message, confirmButtonColor: '#10b981' });
+                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "ข้อผิดพลาดในการเชื่อมต่อ: " + error.message, confirmButtonColor: '#10b981', backdrop: false });
                 }
             } else {
                 newPlant.dbId = 'local_' + Date.now(); plants.push(newPlant);
@@ -839,7 +841,8 @@
                 confirmButtonColor: '#ef4444',
                 cancelButtonColor: '#9ca3af',
                 confirmButtonText: 'ใช่, ลบเลย',
-                cancelButtonText: 'ยกเลิก'
+                cancelButtonText: 'ยกเลิก',
+                backdrop: false
             });
             
             if(!confirmDelete.isConfirmed) return;
@@ -875,11 +878,11 @@
                         // แจ้งเตือนเมื่อลบสำเร็จ
                         Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', showConfirmButton: false, timer: 1500, backdrop: false });
                     } else {
-                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการลบข้อมูล", confirmButtonColor: '#10b981' });
+                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการลบข้อมูล", confirmButtonColor: '#10b981', backdrop: false });
                     }
                 } 
                 catch (error) { 
-                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการเชื่อมต่อ: " + error.message, confirmButtonColor: '#10b981' });
+                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการเชื่อมต่อ: " + error.message, confirmButtonColor: '#10b981', backdrop: false });
                 }
             } else {
                 plants = plants.filter(p => p.dbId !== dbId);
