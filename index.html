@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบสวนพฤกษศาสตร์โรงเรียน</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Geoman CSS (สำหรับวาดรูปและวัดพื้นที่) -->
+    <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.css" />
+    
+    <!-- Google Fonts (IBM Plex Sans Thai) -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- SweetAlert2 (ระบบแจ้งเตือน) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        body { font-family: 'IBM Plex Sans Thai', sans-serif; }
+        #map { height: 100%; width: 100%; z-index: 10; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #059669; }
+
+        .leaflet-popup-content-wrapper { border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .leaflet-popup-content { margin: 12px; font-family: 'IBM Plex Sans Thai', sans-serif; line-height: 1.5; }
+        
+        /* ปรับแต่งปุ่มวาดของ Geoman */
+        .leaflet-pm-toolbar .button-container {
+            border-radius: 8px !important;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+            border: none !important;
+            background-color: white !important;
+        }
+
+        /* สีเวลาเอาเมาส์ชี้ปุ่ม Geoman */
+        .leaflet-pm-toolbar .button-container a:hover {
+            background-color: #ecfdf5 !important;
+        }
+
+        /* สีปุ่ม Geoman เมื่อถูกกดใช้งาน (Active) */
+        .leaflet-pm-toolbar .button-container.active {
+            background-color: #10b981 !important; /* เทสีเขียวที่กล่อง */
+        }
+        
+        /* เปลี่ยนไอคอนด้านในเป็นสีขาว */
+        .leaflet-pm-toolbar .button-container.active a {
+            background-color: transparent !important; /* ให้ทะลุเห็นสีเขียว */
+            filter: brightness(0) invert(1) !important; /* เปลี่ยนไอคอนสีดำให้กลายเป็นสีขาว */
+        }
+        
+        /* ป้องกันปุ่มเครื่องมือซ้อนทับกับปุ่มเมนูบนมือถือ */
+        @media (max-width: 767px) {
+            .leaflet-top.leaflet-left {
+                margin-top: 4.5rem !important; /* ขยับเครื่องมือลงมาประมาณ 72px */
+            }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col md:flex-row bg-gray-50 text-gray-800">
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="bg-white w-full md:w-80 lg:w-96 h-full flex flex-col shadow-xl absolute md:relative z-40 transition-transform duration-300 transform -translate-x-full md:translate-x-0">
+        
+        <!-- Header Sidebar -->
+        <div class="bg-emerald-600 text-white p-4 flex justify-between items-center shadow-md z-10">
+            <div class="flex items-center gap-3">
+                <div class="bg-white text-emerald-600 p-2 rounded-lg shadow-sm">
+                    <i class="fa-solid fa-leaf text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">สวนพฤกษศาสตร์</h1>
+                    <p class="text-xs text-emerald-100">School Botanical Garden</p>
+                </div>
+            </div>
+            <button id="close-sidebar-btn" class="md:hidden text-white hover:bg-emerald-700 p-2 rounded-full transition-colors">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Search Box -->
+        <div class="p-4 bg-emerald-50 border-b border-emerald-100 relative z-20">
+            <div class="relative">
+                <input type="text" id="search-input" placeholder="ค้นหาโรงเรียน, ตำบล, อำเภอ..." 
+                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm shadow-sm">
+                <i class="fa-solid fa-search absolute left-3.5 top-3.5 text-emerald-400"></i>
+            </div>
+            
+            <!-- Search Results Dropdown -->
+            <div id="search-results" class="hidden absolute top-full left-4 right-4 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto z-50">
+                <!-- Results will be populated here -->
+            </div>
+            <p class="text-xs text-emerald-600 mt-2 ml-1"><i class="fa-solid fa-info-circle mr-1"></i> หากไม่พบชื่อโรงเรียน ให้ค้นหาชื่ออำเภอแทน</p>
+        </div>
+
+        <!-- Plant List Container -->
+        <div class="flex-1 overflow-y-auto p-4 bg-gray-50/50">
+            <div class="flex justify-between items-end mb-3">
+                <h2 class="font-bold text-gray-700"><i class="fa-solid fa-list-ul mr-2 text-emerald-500"></i>รายการพรรณไม้</h2>
+                <span id="plant-count" class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full font-semibold">0 รายการ</span>
+            </div>
+            
+            <div id="plant-list" class="space-y-3 pb-20">
+                <!-- Placeholder when empty -->
+                <div id="empty-state" class="text-center py-10 flex flex-col items-center">
+                    <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3 text-gray-300 text-2xl">
+                        <i class="fa-solid fa-tree"></i>
+                    </div>
+                    <p class="text-gray-500 text-sm">ยังไม่มีข้อมูลพรรณไม้</p>
+                    <p class="text-gray-400 text-xs mt-1">ใช้เครื่องมือปักหมุดเพื่อเพิ่มข้อมูล</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content (Map) -->
+    <div class="flex-1 relative h-full w-full">
+        <!-- Mobile Toggle Button -->
+        <button id="toggle-sidebar-btn" class="md:hidden absolute top-4 left-4 z-[400] bg-white text-emerald-600 p-3 rounded-xl shadow-lg border border-gray-100 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Base Map Toggle -->
+        <div class="absolute top-4 right-4 z-[400] bg-white rounded-xl shadow-lg border border-gray-100 flex overflow-hidden">
+            <button id="btn-map-street" class="px-4 py-2 text-sm font-medium bg-white text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition-colors border-r border-gray-100">
+                <i class="fa-solid fa-map mr-1"></i> แผนที่ถนน
+            </button>
+            <button id="btn-map-sat" class="px-4 py-2 text-sm font-bold bg-emerald-600 text-white shadow-inner transition-colors">
+                <i class="fa-solid fa-satellite mr-1"></i> ดาวเทียม
+            </button>
+        </div>
+
+        <!-- Locate Me Button -->
+        <button id="btn-locate-me" class="absolute top-16 right-4 z-[400] bg-white text-blue-600 w-10 h-10 mt-2 rounded-xl shadow-lg border border-gray-100 hover:bg-blue-600 hover:text-white transition-all duration-300 flex items-center justify-center tooltip-container" title="ตำแหน่งปัจจุบันของคุณ">
+            <i class="fa-solid fa-location-crosshairs text-lg"></i>
+        </button>
+
+        <!-- Instruction Overlay -->
+        <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-[400] bg-white/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-100 text-sm font-medium text-gray-700 flex items-center gap-3 pointer-events-none">
+            <i class="fa-solid fa-hand-pointer text-emerald-500 animate-bounce"></i>
+            ใช้แถบเครื่องมือซ้ายมือบนแผนที่เพื่อวาดพื้นที่, ปักหมุด หรือวัดระยะทาง
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+
+    <script type="module">
+        // ==========================================
+        // การเชื่อมต่อฐานข้อมูล Google Sheets
+        // ==========================================
+        // ⚠️ นำ URL จาก Google Apps Script (Web App) มาใส่ตรงนี้
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxLfyewx7YZnBPAQKWE-Jo8KBwECTxP9hn841EGA-m0b-AfcBfkZR8Nnv0UeO5kHCSqvg/exec'; 
+        
+        let plants = [];
+        let plantMarkersGroup; // เก็บ Layer หมุดจาก DB
+
+        // --- UI Interactions ---
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+
+        toggleSidebarBtn.addEventListener('click', () => { sidebar.classList.remove('-translate-x-full'); });
+        closeSidebarBtn.addEventListener('click', () => { sidebar.classList.add('-translate-x-full'); });
+
+        function autoCloseMobileSidebar() {
+            if (window.innerWidth < 768) { sidebar.classList.add('-translate-x-full'); }
+        }
+
+        const map = L.map('map', {
+            zoomControl: false, 
+            maxZoom: 22 
+        }).setView([13.736717, 100.523186], 6);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxNativeZoom: 19, maxZoom: 22, attribution: '© OpenStreetMap'
+        });
+
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxNativeZoom: 18, maxZoom: 22, attribution: 'Tiles &copy; Esri'
+        }).addTo(map); // ให้ดาวเทียมเป็นค่าเริ่มต้น
+
+        // Layer Toggles
+        const btnStreet = document.getElementById('btn-map-street');
+        const btnSat = document.getElementById('btn-map-sat');
+
+        btnStreet.addEventListener('click', () => {
+            map.addLayer(osmLayer); map.removeLayer(satelliteLayer);
+            btnStreet.className = 'px-4 py-2 text-sm font-bold bg-emerald-600 text-white shadow-inner transition-colors border-r border-gray-100';
+            btnSat.className = 'px-4 py-2 text-sm font-medium bg-white text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition-colors';
+        });
+
+        btnSat.addEventListener('click', () => {
+            map.addLayer(satelliteLayer); map.removeLayer(osmLayer);
+            btnSat.className = 'px-4 py-2 text-sm font-bold bg-emerald-600 text-white shadow-inner transition-colors';
+            btnStreet.className = 'px-4 py-2 text-sm font-medium bg-white text-gray-600 hover:bg-emerald-50 hover:text-emerald-600 transition-colors border-r border-gray-100';
+        });
+
+        async function loadDataFromSheets() {
+            if (!SCRIPT_URL) {
+                console.log("ยังไม่ได้ตั้งค่า SCRIPT_URL");
+                return;
+            }
+            
+            try {
+                document.getElementById('plant-count').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>กำลังดึงข้อมูล...';
+                
+                const response = await fetch(`${SCRIPT_URL}?action=read`);
+                const data = await response.json();
+                
+                plants = [];
+                if (plantMarkersGroup) {
+                    plantMarkersGroup.clearLayers();
+                } else {
+                    plantMarkersGroup = L.featureGroup().addTo(map);
+                }
+                
+                data.forEach((row) => {
+                    const plantData = {
+                        dbId: row.id,
+                        name: row.name,
+                        sciName: row.sciName,
+                        type: row.type,
+                        lat: parseFloat(row.lat),
+                        lng: parseFloat(row.lng),
+                        createdAt: row.createdAt
+                    };
+                    plants.push(plantData);
+                    
+                    const marker = L.marker([plantData.lat, plantData.lng]);
+                    marker.dbId = plantData.dbId;
+                    marker.bindPopup(generateSavedPopup(plantData), { minWidth: 260, whitespace: 'nowrap' });
+                    plantMarkersGroup.addLayer(marker);
+                });
+                
+                updateSidebarList();
+            } catch (error) {
+                console.error("Error loading data from Google Sheets:", error);
+                document.getElementById('plant-count').innerText = "ข้อผิดพลาดในการเชื่อมต่อ";
+            }
+        }
+        
+        loadDataFromSheets();
+
+        // --- Current Location ---
+        const btnLocateMe = document.getElementById('btn-locate-me');
+        let userLocationMarker = null;
+
+        btnLocateMe.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                Swal.fire({ icon: 'error', title: 'ไม่รองรับ GPS', text: 'เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง', confirmButtonColor: '#10b981' });
+                return;
+            }
+
+            const icon = btnLocateMe.querySelector('i');
+            icon.classList.remove('fa-location-crosshairs'); icon.classList.add('fa-spinner', 'fa-spin');
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude; const lng = position.coords.longitude;
+                    icon.classList.remove('fa-spinner', 'fa-spin'); icon.classList.add('fa-location-crosshairs');
+
+                    map.flyTo([lat, lng], 18, { duration: 1.5 });
+
+                    if (userLocationMarker) map.removeLayer(userLocationMarker);
+                    userLocationMarker = L.circleMarker([lat, lng], { radius: 8, fillColor: "#3b82f6", color: "#ffffff", weight: 2, opacity: 1, fillOpacity: 0.8 }).addTo(map);
+                    userLocationMarker.bindPopup('<div class="text-sm font-bold text-center px-2 py-1 whitespace-nowrap"><i class="fa-solid fa-street-view text-blue-500 mr-1"></i> ตำแหน่งปัจจุบันของคุณ</div>', { minWidth: 180 }).openPopup();
+                },
+                (error) => {
+                    icon.classList.remove('fa-spinner', 'fa-spin'); icon.classList.add('fa-location-crosshairs');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ไม่สามารถเข้าถึงตำแหน่งได้',
+                        text: 'ระบบถูกปฏิเสธสิทธิ์ หรือคุณกำลังฝังเว็บนี้บนแพลตฟอร์มที่ไม่อนุญาตให้ใช้ GPS',
+                        confirmButtonColor: '#10b981'
+                    });
+                },
+                { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 }
+            );
+        });
+
+        // --- Search Functionality ---
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+        let searchTimeout;
+
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            let query = e.target.value.trim();
+            if (query.length < 3) { searchResults.classList.add('hidden'); return; }
+            
+            searchResults.innerHTML = '<div class="px-4 py-3 text-sm text-gray-500 text-center"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังค้นหา...</div>';
+            searchResults.classList.remove('hidden');
+
+            searchTimeout = setTimeout(() => {
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=th&limit=5&accept-language=th`, { headers: { 'Accept': 'application/json', 'User-Agent': 'SchoolBotanyApp/1.0' }})
+                .then(res => res.json())
+                .then(data => {
+                    searchResults.innerHTML = '';
+                    if (data.length > 0) {
+                        data.forEach(item => {
+                            let div = document.createElement('div');
+                            div.className = 'px-4 py-3 hover:bg-emerald-50 border-b border-gray-100 cursor-pointer transition-colors';
+                            let mainName = item.name || item.display_name.split(',')[0];
+                            div.innerHTML = `<div class="text-sm font-bold text-gray-800 truncate">${mainName}</div><div class="text-xs text-gray-500 truncate mt-0.5">${item.display_name}</div>`;
+                            div.onclick = () => {
+                                map.flyTo([item.lat, item.lon], 17, { duration: 1.5 });
+                                searchResults.classList.add('hidden'); searchInput.value = mainName;
+                                autoCloseMobileSidebar();
+                            };
+                            searchResults.appendChild(div);
+                        });
+                        searchResults.classList.remove('hidden');
+                    } else {
+                        searchResults.innerHTML = '<div class="px-4 py-3 text-sm text-gray-500 text-center">ไม่พบสถานที่<br><span class="text-xs text-emerald-500">ลองค้นหาเป็นชื่ออำเภอ</span></div>';
+                        searchResults.classList.remove('hidden');
+                    }
+                }).catch(() => { searchResults.innerHTML = '<div class="px-4 py-3 text-sm text-red-500 text-center">เกิดข้อผิดพลาดในการเชื่อมต่อ</div>'; searchResults.classList.remove('hidden'); });
+            }, 800);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) { searchResults.classList.add('hidden'); }
+        });
+
+        // --- Geoman Controls ---
+        // ซ่อนปุ่มแก้ไข, เคลื่อนย้าย, หมุน และ ลบ ออกตามคำขอ
+        map.pm.addControls({ 
+            position: 'topleft', 
+            drawCircleMarker: false, 
+            drawCircle: false, 
+            drawRectangle: false, 
+            drawText: false, 
+            cutPolygon: false, 
+            drawMarker: true, 
+            drawPolygon: true, 
+            drawPolyline: true, 
+            editMode: false,    // ซ่อนปุ่มแก้ไขจุด
+            dragMode: false,    // ซ่อนปุ่มย้าย
+            removalMode: false, // ซ่อนปุ่มลบ (ยางลบ)
+            rotateMode: false   // ซ่อนปุ่มหมุน
+        });
+        
+        map.pm.setLang('en', { tooltips: { placeMarker: 'คลิกเพื่อปักหมุดพรรณไม้', firstVertex: 'คลิกเพื่อเริ่มวาด', continueLine: 'คลิกเพื่อวาดต่อ', finishLine: 'คลิกจุดเริ่มต้นเพื่อจบ', finishPoly: 'คลิกจุดเริ่มต้นเพื่อจบ', finishRect: 'คลิกเพื่อจบ' }, actions: { finish: 'เสร็จสิ้น', cancel: 'ยกเลิก', removeLastVertex: 'ลบจุดล่าสุด' }});
+
+        function formatAreaThai(sqMeters) {
+            let rai = Math.floor(sqMeters / 1600); let remainder = sqMeters % 1600;
+            let ngan = Math.floor(remainder / 400); let sqWa = (remainder % 400) / 4;
+            let result = [];
+            if (rai > 0) result.push(`<span class="font-bold text-emerald-700">${rai}</span> ไร่`);
+            if (ngan > 0) result.push(`<span class="font-bold text-emerald-700">${ngan}</span> งาน`);
+            if (sqWa > 0 || (rai === 0 && ngan === 0)) result.push(`<span class="font-bold text-emerald-700">${sqWa.toFixed(1)}</span> ตร.ว.`);
+            return `<div class="text-base text-gray-800 text-center">${result.join(' ')}</div><div class="text-xs text-gray-400 mt-1 text-center">(${sqMeters.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} ตร.ม.)</div>`;
+        }
+
+        function formatDistance(meters) {
+            if (meters > 1000) return `<span class="font-bold text-blue-600">${(meters / 1000).toFixed(2)}</span> กม.`;
+            return `<span class="font-bold text-blue-600">${meters.toFixed(1)}</span> เมตร`;
+        }
+
+        const markerRefs = {};
+        
+        map.on('pm:create', (e) => {
+            const layer = e.layer; const shape = e.shape;
+            if (shape === 'Polygon') {
+                const geojson = layer.toGeoJSON(); const areaSqMeters = turf.area(geojson);
+                layer.setStyle({ color: '#10b981', fillColor: '#10b981', fillOpacity: 0.2, weight: 2 });
+                layer.bindPopup(`<div class="flex flex-col items-center justify-center min-w-[180px] p-1"><div class="font-bold text-sm text-gray-700 mb-2 w-full text-center border-b border-gray-200 pb-2"><i class="fa-solid fa-chart-area mr-1 text-emerald-500"></i> ผลการวัดพื้นที่</div><div class="w-full">${formatAreaThai(areaSqMeters)}</div></div>`, { minWidth: 180 }).openPopup();
+                autoCloseMobileSidebar();
+            } else if (shape === 'Line') {
+                const geojson = layer.toGeoJSON(); const distanceMeters = turf.length(geojson, {units: 'meters'});
+                layer.setStyle({ color: '#3b82f6', weight: 4, dashArray: '5, 10' });
+                layer.bindPopup(`<div class="flex flex-col items-center justify-center min-w-[160px] p-1"><div class="font-bold text-sm text-gray-700 mb-2 w-full text-center border-b border-gray-200 pb-2"><i class="fa-solid fa-ruler mr-1 text-blue-500"></i> ระยะทาง</div><div class="text-base text-center w-full mt-1">${formatDistance(distanceMeters)}</div></div>`, { minWidth: 160 }).openPopup();
+                autoCloseMobileSidebar();
+            } else if (shape === 'Marker') {
+                let tempId = 'temp_' + Date.now();
+                layer.tempId = tempId;
+                markerRefs[tempId] = layer;
+                
+                const formHTML = `
+                    <div class="p-1" id="form-${tempId}">
+                        <h3 class="font-bold text-emerald-700 text-lg mb-3 border-b border-emerald-100 pb-2"><i class="fa-solid fa-seedling mr-2"></i>เพิ่มพรรณไม้</h3>
+                        <div class="space-y-3">
+                            <div><label class="block text-xs text-gray-500 mb-1">ชื่อพรรณไม้ (ไทย)</label><input type="text" id="name-${tempId}" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5 focus:border-emerald-500" placeholder="เช่น ต้นสัก"></div>
+                            <div><label class="block text-xs text-gray-500 mb-1">ชื่อวิทยาศาสตร์</label><input type="text" id="sci-${tempId}" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5 focus:border-emerald-500" placeholder="เช่น Tectona grandis"></div>
+                            <div><label class="block text-xs text-gray-500 mb-1">ประเภท</label><select id="type-${tempId}" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5 focus:border-emerald-500"><option value="tree">ไม้ยืนต้น</option><option value="shrub">ไม้พุ่ม</option><option value="herb">ไม้ล้มลุก / สมุนไพร</option><option value="climber">ไม้เลื้อย</option></select></div>
+                            <div class="pt-2 flex justify-end gap-2">
+                                <button onclick="cancelMarker('${tempId}')" class="text-xs px-3 py-1.5 text-gray-500 hover:bg-gray-100 rounded">ยกเลิก</button>
+                                <button onclick="saveMarker('${tempId}', event)" class="text-xs px-3 py-1.5 bg-emerald-500 text-white hover:bg-emerald-600 rounded font-medium shadow-sm">บันทึก</button>
+                            </div>
+                        </div>
+                    </div>`;
+                
+                // เพิ่มการตั้งค่า autoPanPadding เพื่อหลบเครื่องมือด้านซ้ายและเมนูด้านบน
+                layer.bindPopup(formHTML, { 
+                    closeButton: false, 
+                    closeOnClick: false, 
+                    minWidth: 260,
+                    autoPanPaddingTopLeft: [70, 100], 
+                    autoPanPaddingBottomRight: [20, 20]
+                }).openPopup();
+
+                // เลื่อนแผนที่ให้จุดที่ปักหมุดมาอยู่ตรงกลางหน้าจออย่างนุ่มนวล
+                setTimeout(() => {
+                    map.panTo(layer.getLatLng(), { animate: true, duration: 0.5 });
+                }, 50);
+            }
+        });
+
+        window.cancelMarker = function(tempId) {
+            if(markerRefs[tempId]) { map.removeLayer(markerRefs[tempId]); delete markerRefs[tempId]; }
+        };
+
+        function generateSavedPopup(plant) {
+            const typeColors = { 'tree': 'bg-green-100 text-green-700', 'shrub': 'bg-orange-100 text-orange-700', 'herb': 'bg-pink-100 text-pink-700', 'climber': 'bg-purple-100 text-purple-700' };
+            const typeNames = { 'tree': 'ไม้ยืนต้น', 'shrub': 'ไม้พุ่ม', 'herb': 'ไม้ล้มลุก', 'climber': 'ไม้เลื้อย' };
+            // เพิ่ม break-words และ whitespace-normal ให้รองรับชื่อที่ยาวมากๆ
+            return `<div class="p-2 min-w-[200px] whitespace-normal"><div class="flex items-start justify-between border-b border-gray-100 pb-2 mb-2 gap-3"><div class="overflow-hidden w-full"><h4 class="font-bold text-gray-800 text-lg break-words leading-tight">${plant.name}</h4><p class="text-xs text-gray-500 italic break-words mt-1">${plant.sciName}</p></div><span class="text-[10px] px-2 py-0.5 rounded-full ${typeColors[plant.type]} font-medium whitespace-nowrap mt-1 flex-shrink-0">${typeNames[plant.type]}</span></div><div class="text-[10px] text-gray-400 font-mono">พิกัด: ${plant.lat.toFixed(6)}, ${plant.lng.toFixed(6)}</div></div>`;
+        }
+
+        window.saveMarker = async function(tempId, event) {
+            const nameInput = document.getElementById(`name-${tempId}`).value;
+            if(!nameInput.trim()) { 
+                Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบ', text: 'กรุณาระบุชื่อพรรณไม้ก่อนบันทึก', confirmButtonColor: '#10b981' });
+                return; 
+            }
+            
+            const layer = markerRefs[tempId]; if(!layer) return;
+            const latLng = layer.getLatLng();
+            const newPlant = { name: nameInput, sciName: document.getElementById(`sci-${tempId}`).value || '-', type: document.getElementById(`type-${tempId}`).value, lat: latLng.lat, lng: latLng.lng, createdAt: Date.now() };
+
+            map.removeLayer(layer); delete markerRefs[tempId];
+            
+            // แสดงหน้าต่าง Loading ทันทีที่กดบันทึก
+            Swal.fire({
+                title: 'กำลังบันทึกข้อมูล...',
+                html: 'กรุณารอสักครู่ระบบกำลังส่งข้อมูล',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            if (SCRIPT_URL) {
+                try {
+                    // การส่งข้อมูลไปยัง Google Apps Script
+                    // เราจะใช้วิธีส่งข้อมูลผ่าน URL Parameters (GET request) แทน POST 
+                    // เพื่อหลีกเลี่ยงปัญหา CORS อย่างเด็ดขาด
+                    
+                    const queryParams = new URLSearchParams({
+                        action: 'insert',
+                        data: JSON.stringify(newPlant)
+                    }).toString();
+
+                    const response = await fetch(`${SCRIPT_URL}?${queryParams}`, {
+                        method: 'GET',
+                        // ใช้ mode 'cors' ได้ตามปกติเพราะเราไม่ได้ส่ง body ใน GET
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        newPlant.dbId = result.id;
+                        plants.push(newPlant);
+                        
+                        if(!plantMarkersGroup) plantMarkersGroup = L.featureGroup().addTo(map);
+                        const marker = L.marker([latLng.lat, latLng.lng]); 
+                        marker.dbId = newPlant.dbId;
+                        marker.bindPopup(generateSavedPopup(newPlant), { minWidth: 260, whitespace: 'nowrap' }); 
+                        plantMarkersGroup.addLayer(marker);
+                        
+                        updateSidebarList();
+
+                        // แจ้งเตือนเมื่อบันทึกสำเร็จ
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'บันทึกสำเร็จ!',
+                            text: `เพิ่มพรรณไม้ "${newPlant.name}" แล้ว`,
+                            showConfirmButton: false,
+                            timer: 1500
+                        });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "บันทึกข้อมูลไม่สำเร็จ: " + result.message, confirmButtonColor: '#10b981' });
+                    }
+                } catch (error) {
+                    console.error("Fetch Error:", error);
+                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "ข้อผิดพลาดในการเชื่อมต่อ: " + error.message, confirmButtonColor: '#10b981' });
+                }
+            } else {
+                newPlant.dbId = 'local_' + Date.now(); plants.push(newPlant);
+                if(!plantMarkersGroup) plantMarkersGroup = L.featureGroup().addTo(map);
+                const marker = L.marker([latLng.lat, latLng.lng]); marker.dbId = newPlant.dbId;
+                marker.bindPopup(generateSavedPopup(newPlant), { minWidth: 260, whitespace: 'nowrap' }); plantMarkersGroup.addLayer(marker);
+                updateSidebarList();
+                Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', showConfirmButton: false, timer: 1500 });
+            }
+        };
+
+        function updateSidebarList() {
+            const listContainer = document.getElementById('plant-list');
+            document.getElementById('plant-count').innerText = `${plants.length} รายการ`;
+            
+            // ล้างข้อมูลทั้งหมดในกล่องรายการออกก่อน
+            listContainer.innerHTML = '';
+            
+            // ถ้าไม่มีต้นไม้เลย ให้สร้างกล่องแจ้งเตือนความว่างเปล่าขึ้นมาใหม่
+            if(plants.length === 0) {
+                listContainer.innerHTML = `
+                    <div id="empty-state" class="text-center py-10 flex flex-col items-center">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3 text-gray-300 text-2xl">
+                            <i class="fa-solid fa-tree"></i>
+                        </div>
+                        <p class="text-gray-500 text-sm">ยังไม่มีข้อมูลพรรณไม้</p>
+                        <p class="text-gray-400 text-xs mt-1">ใช้เครื่องมือปักหมุดเพื่อเพิ่มข้อมูล</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const typeIcons = { 'tree': '<i class="fa-solid fa-tree text-green-500"></i>', 'shrub': '<i class="fa-solid fa-leaf text-orange-500"></i>', 'herb': '<i class="fa-solid fa-seedling text-pink-500"></i>', 'climber': '<i class="fa-brands fa-pagelines text-purple-500"></i>' };
+
+            plants.forEach((plant) => {
+                const item = document.createElement('div');
+                item.className = 'bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center cursor-pointer hover:shadow-md transition-shadow hover:border-emerald-200 group';
+                item.innerHTML = `<div class="flex items-center gap-3 overflow-hidden"><div class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center flex-shrink-0 border border-gray-100">${typeIcons[plant.type]}</div><div class="overflow-hidden"><h4 class="font-bold text-gray-800 text-sm truncate group-hover:text-emerald-600 transition-colors">${plant.name}</h4><p class="text-[11px] text-gray-500 italic truncate">${plant.sciName}</p></div></div><button class="text-gray-400 hover:text-red-500 p-2 ml-2 transition-colors flex-shrink-0" onclick="deletePlant('${plant.dbId}', event)"><i class="fa-solid fa-trash-alt text-xs"></i></button>`;
+                
+                item.addEventListener('click', () => {
+                    map.flyTo([plant.lat, plant.lng], 18, { duration: 1.5 });
+                    autoCloseMobileSidebar();
+                    if(plantMarkersGroup) {
+                        plantMarkersGroup.eachLayer(layer => {
+                            if (layer.dbId === plant.dbId) setTimeout(() => { layer.openPopup(); }, 1500);
+                        });
+                    }
+                });
+                listContainer.appendChild(item);
+            });
+        }
+
+        window.deletePlant = async function(dbId, event) {
+            event.stopPropagation();
+            
+            // ถามยืนยันด้วย SweetAlert2 แทน confirm() แบบเดิม
+            const confirmDelete = await Swal.fire({
+                title: 'ยืนยันการลบ?',
+                text: "คุณต้องการลบพรรณไม้รายการนี้ใช่หรือไม่?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#9ca3af',
+                confirmButtonText: 'ใช่, ลบเลย',
+                cancelButtonText: 'ยกเลิก'
+            });
+            
+            if(!confirmDelete.isConfirmed) return;
+            
+            if (SCRIPT_URL && !String(dbId).startsWith('local_')) {
+                // แสดงหน้าต่าง Loading ตอนลบ
+                Swal.fire({
+                    title: 'กำลังลบข้อมูล...',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                
+                try { 
+                    const queryParams = new URLSearchParams({
+                        action: 'delete',
+                        id: dbId
+                    }).toString();
+
+                    const response = await fetch(`${SCRIPT_URL}?${queryParams}`, {
+                        method: 'GET'
+                    });
+                    
+                    const result = await response.json();
+                    if (result.success) {
+                        plants = plants.filter(p => p.dbId !== dbId);
+                        if(plantMarkersGroup) { plantMarkersGroup.eachLayer(layer => { if(layer.dbId === dbId) plantMarkersGroup.removeLayer(layer); }); }
+                        updateSidebarList();
+                        
+                        // แจ้งเตือนเมื่อลบสำเร็จ
+                        Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', showConfirmButton: false, timer: 1500 });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการลบข้อมูล", confirmButtonColor: '#10b981' });
+                    }
+                } 
+                catch (error) { 
+                    Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: "เกิดข้อผิดพลาดในการเชื่อมต่อ: " + error.message, confirmButtonColor: '#10b981' });
+                }
+            } else {
+                plants = plants.filter(p => p.dbId !== dbId);
+                if(plantMarkersGroup) { plantMarkersGroup.eachLayer(layer => { if(layer.dbId === dbId) plantMarkersGroup.removeLayer(layer); }); }
+                updateSidebarList();
+            }
+        };
+
+        map.on('pm:remove', async (e) => {
+            const layer = e.layer;
+            if (layer.dbId) {
+                if (SCRIPT_URL && !String(layer.dbId).startsWith('local_')) {
+                    try {
+                        const queryParams = new URLSearchParams({
+                            action: 'delete',
+                            id: layer.dbId
+                        }).toString();
+                        
+                        await fetch(`${SCRIPT_URL}?${queryParams}`, {
+                            method: 'GET'
+                        });
+                        plants = plants.filter(p => p.dbId !== layer.dbId);
+                        updateSidebarList();
+                    } catch(error) {}
+                } else {
+                    plants = plants.filter(p => p.dbId !== layer.dbId);
+                    updateSidebarList();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
