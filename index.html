@@ -72,6 +72,12 @@
             filter: brightness(0) invert(1) !important; /* เปลี่ยนไอคอนสีดำให้กลายเป็นสีขาว */
         }
         
+        /* ฉากหลังแสดงเฉพาะตอนเมนูเปิด */
+        #sidebar-backdrop { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+        #sidebar:not(.-translate-x-full) ~ #sidebar-backdrop { opacity: 1; visibility: visible; }
+        /* ตอนปิดเมนู ไม่ให้เงาล้นเข้ามาที่ขอบจอ */
+        @media (max-width: 767px) { #sidebar.-translate-x-full { box-shadow: none; } }
+
         /* ป้องกันปุ่มเครื่องมือซ้อนทับกับปุ่มเมนูบนมือถือ */
         @media (max-width: 767px) {
             .leaflet-top.leaflet-left {
@@ -108,7 +114,7 @@
 <body class="h-screen w-screen overflow-hidden flex flex-col md:flex-row bg-gray-50 text-gray-800">
 
     <!-- Sidebar -->
-    <div id="sidebar" class="bg-white w-full md:w-80 lg:w-96 h-full flex flex-col shadow-xl absolute md:relative z-40 transition-transform duration-300 transform -translate-x-full md:translate-x-0">
+    <div id="sidebar" class="bg-white w-[85%] max-w-[20rem] md:max-w-none md:w-80 lg:w-96 h-full flex flex-col shadow-xl absolute md:relative z-[1050] md:z-40 transition-transform duration-300 transform -translate-x-full md:translate-x-0">
         
         <!-- Header Sidebar -->
         <div class="bg-emerald-600 text-white p-4 flex justify-between items-center shadow-md z-10">
@@ -117,13 +123,13 @@
                     <i class="fa-solid fa-leaf text-xl"></i>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold leading-tight">สวนพฤกษศาสตร์</h1>
-                    <p class="text-xs text-emerald-100">School Botanical Garden</p>
+                    <h1 class="text-lg font-bold leading-tight whitespace-nowrap">สวนพฤกษศาสตร์</h1>
+                    <p class="text-xs text-emerald-100 whitespace-nowrap">School Botanical Garden</p>
                 </div>
             </div>
             <div class="flex items-center gap-1">
-                <button id="btn-install" class="hidden bg-white text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:bg-emerald-50 transition-colors whitespace-nowrap">
-                    <i class="fa-solid fa-download mr-1"></i> ติดตั้งแอป
+                <button id="btn-install" title="ติดตั้งแอป" aria-label="ติดตั้งแอป" class="hidden bg-white text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:bg-emerald-50 transition-colors whitespace-nowrap">
+                    <i class="fa-solid fa-download lg:mr-1"></i><span class="hidden lg:inline"> ติดตั้งแอป</span>
                 </button>
                 <button id="close-sidebar-btn" class="md:hidden text-white hover:bg-emerald-700 p-2 rounded-full transition-colors">
                     <i class="fa-solid fa-times"></i>
@@ -165,6 +171,9 @@
             </div>
         </div>
     </div>
+
+    <!-- ฉากหลังตอนเปิดเมนูบนมือถือ (แตะเพื่อปิด) -->
+    <div id="sidebar-backdrop" class="md:hidden fixed inset-0 z-[1040] bg-black/50"></div>
 
     <!-- Main Content (Map) -->
     <div class="flex-1 relative h-full w-full">
@@ -281,6 +290,7 @@
 
         toggleSidebarBtn.addEventListener('click', () => { sidebar.classList.remove('-translate-x-full'); });
         closeSidebarBtn.addEventListener('click', () => { sidebar.classList.add('-translate-x-full'); });
+        document.getElementById('sidebar-backdrop').addEventListener('click', () => { sidebar.classList.add('-translate-x-full'); });
 
         function autoCloseMobileSidebar() {
             if (window.innerWidth < 768) { sidebar.classList.add('-translate-x-full'); }
@@ -870,7 +880,7 @@
                         </div>
                         <div class="flex items-center gap-1 flex-shrink-0 ml-2">
                             <span class="bg-white text-emerald-600 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm">${group.plants.length} ต้น</span>
-                            <button onclick="deleteZone('${group.dbId}', event)" class="text-emerald-300 hover:text-red-500 p-1.5 ml-1 transition-colors bg-white rounded shadow-sm border border-emerald-100" title="ลบโซนพื้นที่นี้">
+                            <button onclick="deleteZone('${group.dbId}', event)" class="text-emerald-300 hover:text-red-500 w-7 h-7 flex items-center justify-center ml-1 transition-colors bg-white rounded shadow-sm border border-emerald-100" title="ลบโซนพื้นที่นี้">
                                 <i class="fa-solid fa-trash-alt text-xs"></i>
                             </button>
                         </div>
