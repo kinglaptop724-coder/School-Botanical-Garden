@@ -1,6 +1,6 @@
 // Service Worker - ระบบสวนพฤกษศาสตร์โรงเรียน
 // เมื่อแก้ไฟล์แอป ให้เปลี่ยนเลขเวอร์ชันด้านล่าง เพื่อให้เครื่องผู้ใช้อัปเดตตาม
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = 'garden-shell-' + VERSION;
 const RUNTIME_CACHE = 'garden-runtime-' + VERSION;
 
