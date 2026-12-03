@@ -4,7 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ระบบสวนพฤกษศาสตร์โรงเรียน</title>
-    
+
+    <!-- PWA: ติดตั้งเป็นแอป -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#059669">
+    <meta name="application-name" content="สวนพฤกษ์">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="สวนพฤกษ์">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
@@ -110,9 +121,14 @@
                     <p class="text-xs text-emerald-100">School Botanical Garden</p>
                 </div>
             </div>
-            <button id="close-sidebar-btn" class="md:hidden text-white hover:bg-emerald-700 p-2 rounded-full transition-colors">
-                <i class="fa-solid fa-times"></i>
-            </button>
+            <div class="flex items-center gap-1">
+                <button id="btn-install" class="hidden bg-white text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm hover:bg-emerald-50 transition-colors whitespace-nowrap">
+                    <i class="fa-solid fa-download mr-1"></i> ติดตั้งแอป
+                </button>
+                <button id="close-sidebar-btn" class="md:hidden text-white hover:bg-emerald-700 p-2 rounded-full transition-colors">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
         </div>
 
         <!-- Search Box -->
