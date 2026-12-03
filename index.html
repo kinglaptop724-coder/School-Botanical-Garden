@@ -66,6 +66,31 @@
             .leaflet-top.leaflet-left {
                 margin-top: 4.5rem !important; /* ขยับเครื่องมือลงมาประมาณ 72px */
             }
+
+            /* ทำให้ปุ่มเครื่องมือวาดใหญ่ขึ้น กดง่าย และมีช่องว่างระหว่างปุ่ม */
+            .leaflet-pm-toolbar.leaflet-bar {
+                border: none !important;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+            .leaflet-pm-toolbar .button-container {
+                margin-bottom: 12px !important;
+                border-radius: 12px !important;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+            }
+            .leaflet-pm-toolbar .leaflet-buttons-control-button {
+                width: 46px !important;
+                height: 46px !important;
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                border: none !important;
+            }
+            .leaflet-pm-toolbar .control-icon {
+                width: 26px !important;
+                height: 26px !important;
+                background-size: 26px 26px !important;
+            }
         }
     </style>
 </head>
