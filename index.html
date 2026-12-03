@@ -75,7 +75,7 @@
         /* ป้องกันปุ่มเครื่องมือซ้อนทับกับปุ่มเมนูบนมือถือ */
         @media (max-width: 767px) {
             .leaflet-top.leaflet-left {
-                margin-top: 4.5rem !important; /* ขยับเครื่องมือลงมาประมาณ 72px */
+                margin-top: 4rem !important; /* เว้นจากปุ่มเมนู 12px เท่ากับระหว่างปุ่มเครื่องมือ */
             }
 
             /* ทำให้ปุ่มเครื่องมือวาดใหญ่ขึ้น กดง่าย และมีช่องว่างระหว่างปุ่ม */
@@ -169,8 +169,8 @@
     <!-- Main Content (Map) -->
     <div class="flex-1 relative h-full w-full">
         <!-- Mobile Toggle Button -->
-        <button id="toggle-sidebar-btn" class="md:hidden absolute top-4 left-4 z-[400] bg-white text-emerald-600 p-3 rounded-xl shadow-lg border border-gray-100 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
-            <i class="fa-solid fa-bars"></i>
+        <button id="toggle-sidebar-btn" class="md:hidden absolute top-4 left-[10px] z-[400] w-[46px] h-[46px] flex items-center justify-center bg-white text-emerald-600 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.25)] hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
+            <i class="fa-solid fa-bars text-[22px]"></i>
         </button>
 
         <!-- Base Map Toggle -->
