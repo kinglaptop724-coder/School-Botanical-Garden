@@ -148,9 +148,10 @@
         </button>
 
         <!-- Instruction Overlay -->
-        <div class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-[400] bg-white/90 backdrop-blur-sm px-6 py-3 rounded-full shadow-lg border border-gray-100 text-sm font-medium text-gray-700 flex items-center gap-3 pointer-events-none">
+        <div id="instruction-overlay" class="absolute bottom-4 md:bottom-6 left-3 right-16 md:right-auto md:left-1/2 md:transform md:-translate-x-1/2 z-[400] bg-white/90 backdrop-blur-sm px-3 py-2 md:px-6 md:py-3 rounded-xl md:rounded-full shadow-lg border border-gray-100 text-xs md:text-sm font-medium text-gray-700 flex items-center justify-center gap-2 md:gap-3 pointer-events-none transition-opacity duration-700">
             <i class="fa-solid fa-hand-pointer text-emerald-500 animate-bounce"></i>
-            ใช้แถบเครื่องมือซ้ายมือบนแผนที่เพื่อวาดพื้นที่, ปักหมุด หรือวัดระยะทาง
+            <span class="md:hidden whitespace-nowrap">ปักหมุด / วาดพื้นที่ ที่แถบซ้าย</span>
+            <span class="hidden md:inline">ใช้แถบเครื่องมือซ้ายมือบนแผนที่เพื่อวาดพื้นที่, ปักหมุด หรือวัดระยะทาง</span>
         </div>
 
         <!-- ปุ่มยกเลิกการวาด (จะซ่อนไว้ก่อน และโชว์เมื่อเริ่มวาด) -->
@@ -179,6 +180,12 @@
         let zoneGroup; // เก็บ Layer พื้นที่โซน
 
         // --- UI Interactions ---
+        // ซ่อนกล่องคำแนะนำอัตโนมัติหลัง 8 วินาที
+        setTimeout(() => {
+            const ov = document.getElementById('instruction-overlay');
+            if (ov) { ov.style.opacity = '0'; setTimeout(() => ov.remove(), 800); }
+        }, 8000);
+
         const sidebar = document.getElementById('sidebar');
         const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
         const closeSidebarBtn = document.getElementById('close-sidebar-btn');
