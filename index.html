@@ -220,6 +220,54 @@
         let plantMarkersGroup; // เก็บ Layer หมุดจาก DB
         let zoneGroup; // เก็บ Layer พื้นที่โซน
 
+        // ==========================================
+        // PWA: ติดตั้งเป็นแอป (มือถือ / แท็บเล็ต / คอมพิวเตอร์)
+        // ==========================================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW register failed:', err));
+            });
+        }
+
+        const btnInstall = document.getElementById('btn-install');
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        let deferredInstallPrompt = null;
+
+        if (!isStandalone) {
+            // Android / Chrome / Edge บนคอมพิวเตอร์
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                btnInstall.classList.remove('hidden');
+            });
+            // iPhone / iPad (Safari ไม่มีปุ่มติดตั้งอัตโนมัติ ต้องแนะนำวิธีเพิ่มเอง)
+            if (isIOS) btnInstall.classList.remove('hidden');
+        }
+
+        btnInstall.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                btnInstall.classList.add('hidden');
+            } else if (isIOS) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'ติดตั้งบน iPhone / iPad',
+                    html: '<div class="text-left text-sm leading-relaxed">1. เปิดหน้านี้ใน <b>Safari</b><br>2. แตะปุ่ม <b>แชร์</b> <i class="fa-solid fa-arrow-up-from-bracket"></i><br>3. เลือก <b>เพิ่มไปยังหน้าจอโฮม</b><br>4. แตะ <b>เพิ่ม</b></div>',
+                    confirmButtonText: 'เข้าใจแล้ว',
+                    confirmButtonColor: '#10b981',
+                    backdrop: false
+                });
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            btnInstall.classList.add('hidden');
+            deferredInstallPrompt = null;
+        });
+
         // --- UI Interactions ---
         // ซ่อนกล่องคำแนะนำอัตโนมัติหลัง 8 วินาที
         setTimeout(() => {
