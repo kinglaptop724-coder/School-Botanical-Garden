@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <!-- Leaflet Geoman CSS (สำหรับวาดรูปและวัดพื้นที่) -->
-    <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.css" />
+    <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.20.8/dist/leaflet-geoman.css" />
     
     <!-- Google Fonts (IBM Plex Sans Thai) -->
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -72,6 +72,15 @@
             filter: brightness(0) invert(1) !important; /* เปลี่ยนไอคอนสีดำให้กลายเป็นสีขาว */
         }
         
+        /* กล่องคำแนะนำตอนปักหมุดบนจอสัมผัส: ย้ายลงด้านล่าง ไม่ให้ซ้อนกับปุ่มสลับแผนที่ */
+        #map .leaflet-pm-touch-hint {
+            top: auto;
+            bottom: 150px;
+            border-radius: 9999px;
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+            white-space: nowrap;
+        }
+
         /* ฉากหลังแสดงเฉพาะตอนเมนูเปิด */
         #sidebar-backdrop { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
         #sidebar:not(.-translate-x-full) ~ #sidebar-backdrop { opacity: 1; visibility: visible; }
@@ -214,7 +223,7 @@
 
     <!-- Scripts -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@latest/dist/leaflet-geoman.min.js"></script>
+    <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.20.8/dist/leaflet-geoman.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
 
     <script type="module">
@@ -506,7 +515,7 @@
             rotateMode: false   // ซ่อนปุ่มหมุน
         });
         
-        map.pm.setLang('en', { tooltips: { placeMarker: 'คลิกเพื่อปักหมุดพรรณไม้', firstVertex: 'คลิกเพื่อเริ่มวาด', continueLine: 'คลิกเพื่อวาดต่อ', finishLine: 'คลิกจุดเริ่มต้นเพื่อจบ', finishPoly: 'คลิกจุดเริ่มต้นเพื่อจบ', finishRect: 'คลิกเพื่อจบ' }, actions: { finish: 'เสร็จสิ้น', cancel: 'ยกเลิก', removeLastVertex: 'ลบจุดล่าสุด' }});
+        map.pm.setLang('en', { tooltips: { placeMarker: 'คลิกเพื่อปักหมุดพรรณไม้', placeMarkerTouch: 'แตะบนแผนที่เพื่อปักหมุดพรรณไม้', firstVertex: 'คลิกเพื่อเริ่มวาด', continueLine: 'คลิกเพื่อวาดต่อ', finishLine: 'คลิกจุดเริ่มต้นเพื่อจบ', finishPoly: 'คลิกจุดเริ่มต้นเพื่อจบ', finishRect: 'คลิกเพื่อจบ' }, actions: { finish: 'เสร็จสิ้น', cancel: 'ยกเลิก', removeLastVertex: 'ลบจุดล่าสุด' }});
 
         // --- ระบบปุ่มยกเลิกการวาด ---
         const btnCancelDraw = document.getElementById('btn-cancel-draw');
