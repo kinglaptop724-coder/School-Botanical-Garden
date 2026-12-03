@@ -458,38 +458,56 @@
         const searchResults = document.getElementById('search-results');
         let searchTimeout;
 
+        // สถานที่ที่เพิ่มเอง (กรณีค้นหาจากแผนที่ OpenStreetMap ไม่พบ) เพิ่มรายการใหม่ต่อท้ายได้
+        const CUSTOM_PLACES = [
+            { name: 'โรงเรียนอนุบาลชุมชนหนองบัวแดง', display_name: '77 หมู่ 9 ตำบลหนองบัวแดง อำเภอหนองบัวแดง จังหวัดชัยภูมิ 36210', keywords: 'โรงเรียนชุมชนบ้านหนองบัวแดง', lat: 16.078855, lon: 101.805560 }
+        ];
+
+        function findCustomPlaces(query) {
+            const clean = (t) => t.replace(/\s+/g, '');
+            const q = clean(query);
+            return CUSTOM_PLACES.filter(p => [p.name, p.keywords, p.display_name].some(t => clean(t).includes(q)));
+        }
+
+        function addSearchResult(item) {
+            const div = document.createElement('div');
+            div.className = 'px-4 py-3 hover:bg-emerald-50 border-b border-gray-100 cursor-pointer transition-colors';
+            const mainName = item.name || item.display_name.split(',')[0];
+            div.innerHTML = `<div class="text-sm font-bold text-gray-800 truncate">${mainName}</div><div class="text-xs text-gray-500 truncate mt-0.5">${item.display_name}</div>`;
+            div.onclick = () => {
+                map.flyTo([item.lat, item.lon], 17, { duration: 1.5 });
+                searchResults.classList.add('hidden'); searchInput.value = mainName;
+                autoCloseMobileSidebar();
+            };
+            searchResults.appendChild(div);
+        }
+
+        function showSearchResults(items, messageHTML) {
+            searchResults.innerHTML = '';
+            items.forEach(addSearchResult);
+            if (messageHTML) searchResults.insertAdjacentHTML('beforeend', messageHTML);
+            searchResults.classList.remove('hidden');
+        }
+
         searchInput.addEventListener('input', (e) => {
             clearTimeout(searchTimeout);
             let query = e.target.value.trim();
             if (query.length < 3) { searchResults.classList.add('hidden'); return; }
             
-            searchResults.innerHTML = '<div class="px-4 py-3 text-sm text-gray-500 text-center"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังค้นหา...</div>';
-            searchResults.classList.remove('hidden');
+            const local = findCustomPlaces(query);
+            showSearchResults(local, '<div class="px-4 py-3 text-sm text-gray-500 text-center"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังค้นหา...</div>');
 
             searchTimeout = setTimeout(() => {
                 fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=th&limit=5&accept-language=th`, { headers: { 'Accept': 'application/json', 'User-Agent': 'SchoolBotanyApp/1.0' }})
                 .then(res => res.json())
                 .then(data => {
-                    searchResults.innerHTML = '';
-                    if (data.length > 0) {
-                        data.forEach(item => {
-                            let div = document.createElement('div');
-                            div.className = 'px-4 py-3 hover:bg-emerald-50 border-b border-gray-100 cursor-pointer transition-colors';
-                            let mainName = item.name || item.display_name.split(',')[0];
-                            div.innerHTML = `<div class="text-sm font-bold text-gray-800 truncate">${mainName}</div><div class="text-xs text-gray-500 truncate mt-0.5">${item.display_name}</div>`;
-                            div.onclick = () => {
-                                map.flyTo([item.lat, item.lon], 17, { duration: 1.5 });
-                                searchResults.classList.add('hidden'); searchInput.value = mainName;
-                                autoCloseMobileSidebar();
-                            };
-                            searchResults.appendChild(div);
-                        });
-                        searchResults.classList.remove('hidden');
-                    } else {
-                        searchResults.innerHTML = '<div class="px-4 py-3 text-sm text-gray-500 text-center">ไม่พบสถานที่<br><span class="text-xs text-emerald-500">ลองค้นหาเป็นชื่ออำเภอ</span></div>';
-                        searchResults.classList.remove('hidden');
-                    }
-                }).catch(() => { searchResults.innerHTML = '<div class="px-4 py-3 text-sm text-red-500 text-center">เกิดข้อผิดพลาดในการเชื่อมต่อ</div>'; searchResults.classList.remove('hidden'); });
+                    if (searchInput.value.trim() !== query) return;
+                    const items = local.concat(data);
+                    showSearchResults(items, items.length ? '' : '<div class="px-4 py-3 text-sm text-gray-500 text-center">ไม่พบสถานที่<br><span class="text-xs text-emerald-500">ลองค้นหาเป็นชื่ออำเภอ</span></div>');
+                }).catch(() => {
+                    if (searchInput.value.trim() !== query) return;
+                    showSearchResults(local, local.length ? '' : '<div class="px-4 py-3 text-sm text-red-500 text-center">เกิดข้อผิดพลาดในการเชื่อมต่อ</div>');
+                });
             }, 800);
         });
 
